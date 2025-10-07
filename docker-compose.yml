@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: todoapp_mongodb
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: todoapp
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - todoapp_network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: todoapp_backend
+    restart: unless-stopped
+    ports:
+      - "3001:5000"
+    env_file:
+      - ./backend/.env  # Sử dụng .env của backend
+    environment:
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/todoapp?authSource=admin
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - todoapp_network
+
+  # Frontend (nếu có)
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: todoapp_frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - REACT_APP_API_URL=http://localhost:5000/api
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - todoapp_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  todoapp_network:
+    driver: bridge
